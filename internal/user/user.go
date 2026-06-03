@@ -35,3 +35,14 @@ func (u *User) Validate() error {
 	}
 	return errors.Join(errs...)
 }
+func Chunk[T any](xs []T, size int) [][]T {
+	var chunk [][]T
+	for i := 0; i < len(xs); i += size {
+		end := i + size
+		if end > len(xs) {
+			end = len(xs)
+		}
+		chunk = append(chunk, xs[i:end])
+	}
+	return chunk
+}
