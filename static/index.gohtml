@@ -1,0 +1,115 @@
+{{/*
+  Курс валют — страница для EP31 (формы и файлы).
+  Это Go-шаблон (html/template). На сервере:
+
+      tmpl := template.Must(template.ParseFiles("web/index.gohtml"))
+      tmpl.Execute(w, currencies)   // currencies — []Currency
+
+  Шаблон ждёт срез валют. У каждой валюты поля:
+      Code    string   // "USD"
+      Flag    string   // эмодзи-флаг "🇺🇸" (если нет картинки)
+      FlagURL string   // путь к загруженной картинке, напр. "/uploads/usd.png" (может быть пустым)
+      Value   float64  // курс
+*/}}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Курс валют · Alif Academy</title>
+<style>
+  :root{--acc:#2dd4bf;--ink:#0a0f1e;--panel:#111a2e;--panel2:#16223a;--line:#23304d;--txt:#cbd5e1;--mut:#7c8aa5}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--ink);color:var(--txt);
+       min-height:100vh;display:flex;justify-content:center;padding:32px 16px}
+  .wrap{width:100%;max-width:640px}
+  h1{color:#ccfbf1;font-size:28px;font-weight:900;margin-bottom:4px}
+  .sub{color:var(--mut);font-size:14px;margin-bottom:24px}
+
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);
+        border-radius:12px;overflow:hidden;margin-bottom:28px}
+  th{background:var(--panel2);color:#5eead4;text-align:left;font-size:12px;font-weight:700;
+     letter-spacing:.5px;padding:11px 16px}
+  td{padding:11px 16px;border-top:1px solid var(--line);vertical-align:middle}
+  tr:hover td{background:#16223a55}
+  .flag{font-size:22px;line-height:1}
+  .flag img{width:28px;height:20px;object-fit:cover;border-radius:3px;display:block}
+  .code{font-weight:800;color:#e2e8f0;font-family:'JetBrains Mono',monospace}
+  .value{font-family:'JetBrains Mono',monospace;color:#5eead4}
+  .empty{padding:18px 16px;color:var(--mut);text-align:center}
+  .del{background:none;border:1px solid var(--line);color:#fca5a5;border-radius:8px;
+       padding:5px 12px;font-size:13px;cursor:pointer}
+  .del:hover{border-color:#ef4444;background:#ef444415}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--acc);
+        border-radius:12px;padding:20px 22px}
+  .card h2{color:#ccfbf1;font-size:18px;margin-bottom:14px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:120px}
+  label{font-size:12px;color:var(--mut);font-weight:600}
+  input{background:#0c1426;border:1px solid var(--line);border-radius:8px;color:var(--txt);
+        padding:9px 12px;font-size:15px;font-family:inherit}
+  input[type=file]{padding:7px 10px;font-size:13px;color:var(--mut)}
+  input:focus{outline:none;border-color:var(--acc)}
+  button.add{background:var(--acc);color:#04201c;border:none;border-radius:8px;padding:10px 22px;
+             font-size:15px;font-weight:800;cursor:pointer}
+  button.add:hover{filter:brightness(1.08)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>💱 Курс валют</h1>
+  <div class="sub">Список валют и форма добавления. Данные хранятся в памяти сервера.</div>
+
+  {{/* --- Таблица валют: перебираем срез --- */}}
+  <table>
+    <thead>
+      <tr><th>Флаг</th><th>Код</th><th>Курс (сум)</th><th></th></tr>
+    </thead>
+    <tbody>
+      {{range .}}
+      <tr>
+        <td class="flag">
+          {{if .FlagURL}}<img src="{{.FlagURL}}" alt="{{.Code}}">{{else}}{{.Flag}}{{end}}
+        </td>
+        <td class="code">{{.Code}}</td>
+        <td class="value">{{printf "%.2f" .Value}}</td>
+        <td>
+          {{/* HTML-форма не умеет DELETE, поэтому POST на /currencies/{code}/delete */}}
+          <form method="POST" action="/currencies/{{.Code}}/delete">
+            <button class="del" type="submit">Удалить</button>
+          </form>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td class="empty" colspan="4">Пока пусто — добавь первую валюту ниже 👇</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+
+  {{/* --- Форма добавления. enctype обязателен для загрузки файла-флага --- */}}
+  <div class="card">
+    <h2>➕ Добавить валюту</h2>
+    <form method="POST" action="/currencies" enctype="multipart/form-data">
+      <div class="row">
+        <div class="field">
+          <label for="code">Код (3 буквы)</label>
+          <input id="code" name="code" placeholder="USD" maxlength="3" required>
+        </div>
+        <div class="field">
+          <label for="value">Курс</label>
+          <input id="value" name="value" type="number" step="0.01" placeholder="12650" required>
+        </div>
+        <div class="field">
+          <label for="flag">Флаг (картинка)</label>
+          <input id="flag" name="flag" type="file" accept="image/*">
+        </div>
+        <button class="add" type="submit">Добавить</button>
+      </div>
+    </form>
+  </div>
+
+</div>
+</body>
+</html>

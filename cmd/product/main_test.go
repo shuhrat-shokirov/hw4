@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestMain(t *testing.T) {
+func TestMainFunc(t *testing.T) {
 	tests := []struct {
 		name           string
 		input          string
@@ -240,7 +240,6 @@ Koh-i-Noor
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Save original stdin and stdout
 			oldStdin := os.Stdin
 			oldStdout := os.Stdout
 			defer func() {
@@ -248,38 +247,38 @@ Koh-i-Noor
 				os.Stdout = oldStdout
 			}()
 
-			// Create pipe for stdin
-			r, w, _ := os.Pipe()
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatalf("failed to create stdin pipe: %v", err)
+			}
 			os.Stdin = r
 
-			// Write test input to pipe
 			go func() {
-				defer w.Close()
-				w.Write([]byte(tt.input))
+				defer func() {
+					_ = w.Close()
+				}()
+				_, _ = w.Write([]byte(tt.input))
 			}()
 
-			// Create pipe for stdout
-			outR, outW, _ := os.Pipe()
+			outR, outW, err := os.Pipe()
+			if err != nil {
+				t.Fatalf("failed to create stdout pipe: %v", err)
+			}
 			os.Stdout = outW
 
-			// Capture output
 			outC := make(chan string)
 			go func() {
 				var buf bytes.Buffer
-				io.Copy(&buf, outR)
+				_, _ = io.Copy(&buf, outR)
 				outC <- buf.String()
 			}()
 
-			// Run main function
 			main()
 
-			// Close write side of stdout pipe
-			outW.Close()
+			_ = outW.Close()
 
-			// Get captured output
 			output := <-outC
 
-			// Check expected output
 			for _, expected := range tt.expectedOutput {
 				if tt.shouldContain && !strings.Contains(output, expected) {
 					t.Errorf("Expected output to contain %q, but it didn't.\nGot output:\n%s", expected, output)
@@ -309,10 +308,8 @@ func TestMainWithVariousPriceFormats(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Prepare full input
 			input := "Test Product\nTest Brand\n" + tt.priceInput + "\n1"
 
-			// Save original stdin and stdout
 			oldStdin := os.Stdin
 			oldStdout := os.Stdout
 			defer func() {
@@ -320,38 +317,38 @@ func TestMainWithVariousPriceFormats(t *testing.T) {
 				os.Stdout = oldStdout
 			}()
 
-			// Create pipe for stdin
-			r, w, _ := os.Pipe()
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatalf("failed to create stdin pipe: %v", err)
+			}
 			os.Stdin = r
 
-			// Write test input
 			go func() {
-				defer w.Close()
-				w.Write([]byte(input))
+				defer func() {
+					_ = w.Close()
+				}()
+				_, _ = w.Write([]byte(input))
 			}()
 
-			// Create pipe for stdout
-			outR, outW, _ := os.Pipe()
+			outR, outW, err := os.Pipe()
+			if err != nil {
+				t.Fatalf("failed to create stdout pipe: %v", err)
+			}
 			os.Stdout = outW
 
-			// Capture output
 			outC := make(chan string)
 			go func() {
 				var buf bytes.Buffer
-				io.Copy(&buf, outR)
+				_, _ = io.Copy(&buf, outR)
 				outC <- buf.String()
 			}()
 
-			// Run main
 			main()
 
-			// Close stdout write side
-			outW.Close()
+			_ = outW.Close()
 
-			// Get output
 			output := <-outC
 
-			// Check if error message appears for invalid input
 			hasError := strings.Contains(output, "вы вели не правильную сумму")
 			if tt.shouldSucceed && hasError {
 				t.Errorf("Expected successful parsing for %q, but got error", tt.priceInput)
@@ -381,10 +378,8 @@ func TestMainStockInputVariations(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Prepare input
 			input := "Product\nBrand\n1000\n" + tt.stockInput
 
-			// Save original stdin and stdout
 			oldStdin := os.Stdin
 			oldStdout := os.Stdout
 			defer func() {
@@ -392,31 +387,34 @@ func TestMainStockInputVariations(t *testing.T) {
 				os.Stdout = oldStdout
 			}()
 
-			// Setup stdin
-			r, w, _ := os.Pipe()
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatalf("failed to create stdin pipe: %v", err)
+			}
 			os.Stdin = r
 			go func() {
-				defer w.Close()
-				w.Write([]byte(input))
+				defer func() {
+					_ = w.Close()
+				}()
+				_, _ = w.Write([]byte(input))
 			}()
 
-			// Setup stdout
-			outR, outW, _ := os.Pipe()
+			outR, outW, err := os.Pipe()
+			if err != nil {
+				t.Fatalf("failed to create stdout pipe: %v", err)
+			}
 			os.Stdout = outW
 
-			// Capture output
 			outC := make(chan string)
 			go func() {
 				var buf bytes.Buffer
-				io.Copy(&buf, outR)
+				_, _ = io.Copy(&buf, outR)
 				outC <- buf.String()
 			}()
 
-			// Run main
 			main()
-			outW.Close()
+			_ = outW.Close()
 
-			// Check output
 			output := <-outC
 			expectedOutput := "В наличии: " + tt.expectedStock
 			if !strings.Contains(output, expectedOutput) {
