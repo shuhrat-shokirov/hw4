@@ -12,16 +12,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/alif-academy-uz/timer-Khurliman19/internal/db"    // замени "hw4" на module из твоего go.mod
-	"github.com/alif-academy-uz/timer-Khurliman19/internal/store" // замени "hw4" на module из твоего go.mod
+	"github.com/alif-academy-uz/timer-Khurliman19/internal/db"
+	"github.com/alif-academy-uz/timer-Khurliman19/internal/store"
 )
 
-// hostAddr — твой IP в локальной WiFi + порт, чтобы картинки флагов
-// открывались и с других устройств в той же сети (см. урок про 0.0.0.0).
-// Узнать свой IP: ipconfig (Windows) -> IPv4-адрес адаптера Wi-Fi.
 const hostAddr = "http://192.168.20.172:9999"
 
-// Currency — модель для HTTP/шаблона.
 type Currency struct {
 	Code    string  `json:"code"`
 	Flag    string  `json:"flag,omitempty"`
@@ -49,7 +45,7 @@ func fromStoreCurrency(sc store.Currency) Currency {
 
 var (
 	tmpl          = template.Must(template.ParseFiles("static/index.gohtml"))
-	currencyStore store.CurrencyRepo // инициализируется в main()
+	currencyStore store.CurrencyRepo
 )
 
 func indexHandler(w http.ResponseWriter, r *http.Request) {
@@ -82,7 +78,6 @@ func createCurrencyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// createCurrencies — форма с загрузкой флага-картинки, сохраняем в базу через currencyStore.
 func createCurrencies(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
 		http.Error(w, "не удалось разобрать форму", http.StatusBadRequest)
@@ -116,7 +111,6 @@ func createCurrencies(w http.ResponseWriter, r *http.Request) {
 		req.Flag = defaultFlag(code)
 	}
 
-	// сохраняем в базу
 	err = currencyStore.Create(r.Context(), store.Currency{
 		Code:  req.Code,
 		Value: req.Value,
@@ -137,7 +131,6 @@ func pick(a, b string) string {
 	return b
 }
 
-// saveFlagFile сохраняет загруженный файл в images/ и возвращает только имя файла.
 func saveFlagFile(r *http.Request) (string, error) {
 	file, header, err := r.FormFile("flag")
 	if err != nil {

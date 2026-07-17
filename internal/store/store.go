@@ -66,7 +66,6 @@ func (r *repo) Get(ctx context.Context, code string) (Currency, error) {
 	return c, nil
 }
 
-// Create делает upsert: если код уже есть — обновляет, иначе вставляет.
 func (r *repo) Create(ctx context.Context, currency Currency) error {
 	_, err := r.conn.ExecContext(ctx,
 		`INSERT INTO currencies (code, value, flag)
