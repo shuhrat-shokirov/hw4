@@ -14,9 +14,9 @@ type Product struct {
 }
 
 const template = `===== Alifshop =====
-Товар:    {name}
-Бренд:    {brand}
-Цена:     {price} сум
+Товар: {name}
+Бренд: {brand}
+Цена: {price} сум
 В наличии: {inStock}
 Рассрочка: 12 мес → {firstAmount} сум/мес
 ====================`
