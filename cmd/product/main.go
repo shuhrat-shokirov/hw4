@@ -290,7 +290,9 @@ func main() {
 	if err != nil {
 		log.Fatal("база недоступна: ", err)
 	}
-	defer conn.Close()
+	defer func() {
+		_ = conn.Close()
+	}()
 
 	currencyStore = store.NewRepo(conn)
 

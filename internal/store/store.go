@@ -38,7 +38,9 @@ func (r *repo) List(ctx context.Context) ([]Currency, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	list := make([]Currency, 0)
 	for rows.Next() {
